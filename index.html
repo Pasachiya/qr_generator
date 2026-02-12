@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube QR Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            box-sizing: border-box; /* Ensures padding doesn't affect width */
+            font-size: 14px;
+        }
+
+        input:focus {
+            border-color: #ff0000; /* YouTube Red */
+            outline: none;
+        }
+
+        button {
+            background-color: #ff0000;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.3s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        button:hover {
+            background-color: #cc0000;
+        }
+
+        #qr-display-area {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            /* Visual border for preview on screen */
+            padding: 10px;
+        }
+
+        /* This hides the raw QR code library output because we will 
+           draw a custom one with a border for the download */
+        #qr-code-hidden {
+            display: none;
+        }
+
+        .preview-text {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            display: none;
+        }
+
+        #downloadBtn {
+            background-color: #28a745;
+            display: none; /* Hidden until generated */
+        }
+        
+        #downloadBtn:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>YouTube QR Gen</h2>
+        <input type="text" id="urlInput" placeholder="Paste YouTube Link here..." value="https://youtu.be/oevt-61ee-4?si=TJt_En5x-0T1IIH6">
+        
+        <button onclick="generateQR()">Generate QR Code</button>
+
+        <div id="qr-display-area">
+            </div>
+
+        <div id="qr-code-hidden"></div>
+
+        <button id="downloadBtn" onclick="downloadQR()">Download JPG</button>
+    </div>
+
+    <script>
+        let generatedFileName = "";
+        let finalCanvas = null;
+
+        function generateQR() {
+            const inputUrl = document.getElementById("urlInput").value;
+            const hiddenContainer = document.getElementById("qr-code-hidden");
+            const displayArea = document.getElementById("qr-display-area");
+            const downloadBtn = document.getElementById("downloadBtn");
+
+            if (!inputUrl) {
+                alert("Please enter a URL");
+                return;
+            }
+
+            // 1. Clear previous QR codes
+            hiddenContainer.innerHTML = "";
+            displayArea.innerHTML = "";
+
+            // 2. Determine Filename (Last part of URL)
+            // Logic: Split by '/' and take the last item
+            try {
+                const parts = inputUrl.split('/');
+                let lastPart = parts[parts.length - 1];
+                
+                // If the URL ends with a slash, we might get an empty string, handle that
+                if (lastPart === "") lastPart = parts[parts.length - 2];
+                
+                generatedFileName = lastPart + ".jpg";
+            } catch (e) {
+                generatedFileName = "qrcode.jpg";
+            }
+
+            // 3. Generate basic QR Code using library
+            // We generate it hidden first, then manipulate it to add the border
+            new QRCode(hiddenContainer, {
+                text: inputUrl,
+                width: 256,
+                height: 256,
+                correctLevel : QRCode.CorrectLevel.H
+            });
+
+            // 4. Wait a moment for the library to render the canvas, then add the border
+            setTimeout(() => {
+                const originalCanvas = hiddenContainer.querySelector("canvas");
+                if (originalCanvas) {
+                    addBorderToCanvas(originalCanvas);
+                    downloadBtn.style.display = "block";
+                }
+            }, 100);
+        }
+
+        function addBorderToCanvas(sourceCanvas) {
+            // Configuration for the border
+            const borderThickness = 5; 
+            const padding = 20; // White space between QR and Border
+            const size = sourceCanvas.width;
+            const totalSize = size + (padding * 2) + (borderThickness * 2);
+
+            // Create new canvas
+            finalCanvas = document.createElement("canvas");
+            finalCanvas.width = totalSize;
+            finalCanvas.height = totalSize;
+            const ctx = finalCanvas.getContext("2d");
+
+            // 1. Fill background white
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(0, 0, totalSize, totalSize);
+
+            // 2. Draw Black Border
+            ctx.strokeStyle = "#000000";
+            ctx.lineWidth = borderThickness;
+            ctx.strokeRect(borderThickness/2, borderThickness/2, totalSize - borderThickness, totalSize - borderThickness);
+
+            // 3. Draw the QR code in the center
+            const offset = padding + borderThickness;
+            ctx.drawImage(sourceCanvas, offset, offset);
+
+            // Show it on screen
+            const displayArea = document.getElementById("qr-display-area");
+            finalCanvas.style.maxWidth = "100%"; // Make it responsive
+            finalCanvas.style.height = "auto";
+            displayArea.appendChild(finalCanvas);
+        }
+
+        function downloadQR() {
+            if (!finalCanvas) return;
+
+            // Convert canvas to JPG
+            const imageParams = finalCanvas.toDataURL("image/jpeg", 1.0);
+
+            // Create invisible download link
+            const link = document.createElement('a');
+            link.download = generatedFileName;
+            link.href = imageParams;
+            
+            // Trigger download
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
