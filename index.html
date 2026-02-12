@@ -6,212 +6,794 @@
     <title>YouTube QR Generator</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8f9fa;
+            --bg-container: #ffffff;
+            --text-primary: #212529;
+            --text-secondary: #6c757d;
+            --border-color: #dee2e6;
+            --input-bg: #ffffff;
+            --input-border: #ced4da;
+            --input-focus: #ff0000;
+            --shadow: rgba(0, 0, 0, 0.1);
+            --qr-bg: #ffffff;
+            --success-btn: #28a745;
+            --success-hover: #218838;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0d1117;
+            --bg-secondary: #161b22;
+            --bg-container: #1c2128;
+            --text-primary: #e6edf3;
+            --text-secondary: #8b949e;
+            --border-color: #30363d;
+            --input-bg: #0d1117;
+            --input-border: #30363d;
+            --input-focus: #ff4444;
+            --shadow: rgba(0, 0, 0, 0.4);
+            --qr-bg: #ffffff;
+            --success-btn: #2ea043;
+            --success-hover: #26873b;
+        }
+
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f0f2f5;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+            min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
-            margin: 0;
+            padding: 1rem;
+            transition: background 0.3s ease;
+            color: var(--text-primary);
         }
 
         .container {
-            background-color: white;
-            padding: 2rem;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-            text-align: center;
-            width: 90%;
-            max-width: 400px;
+            background-color: var(--bg-container);
+            padding: 2.5rem;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px var(--shadow);
+            width: 100%;
+            max-width: 480px;
+            transition: all 0.3s ease;
+            position: relative;
         }
 
-        h2 {
-            margin-bottom: 20px;
-            color: #333;
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .theme-toggle {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 1.3rem;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            border-color: var(--input-focus);
+        }
+
+        .theme-toggle:active {
+            transform: scale(0.95);
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
 
         input {
             width: 100%;
-            padding: 12px;
-            margin-bottom: 15px;
-            border: 2px solid #ddd;
-            border-radius: 6px;
-            box-sizing: border-box; /* Ensures padding doesn't affect width */
-            font-size: 14px;
+            padding: 1rem;
+            border: 2px solid var(--input-border);
+            border-radius: 12px;
+            font-size: 0.95rem;
+            background: var(--input-bg);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
         }
 
         input:focus {
-            border-color: #ff0000; /* YouTube Red */
+            border-color: var(--input-focus);
             outline: none;
+            box-shadow: 0 0 0 3px rgba(255, 0, 0, 0.1);
+        }
+
+        input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: var(--text-secondary);
+            color: white;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            transition: all 0.2s ease;
+        }
+
+        .clear-btn:hover {
+            background: var(--text-primary);
+            transform: translateY(-50%) scale(1.1);
         }
 
         button {
-            background-color: #ff0000;
+            background: linear-gradient(135deg, #ff0000 0%, #cc0000 100%);
             color: white;
             border: none;
-            padding: 12px 24px;
-            border-radius: 6px;
+            padding: 1rem 2rem;
+            border-radius: 12px;
             cursor: pointer;
-            font-size: 16px;
-            font-weight: bold;
-            transition: background 0.3s;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
             width: 100%;
-            margin-bottom: 10px;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 12px rgba(255, 0, 0, 0.3);
         }
 
-        button:hover {
-            background-color: #cc0000;
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 0, 0, 0.4);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .video-info {
+            background: var(--bg-secondary);
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+
+        .video-info.show {
+            display: block;
+        }
+
+        .video-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+            line-height: 1.4;
+        }
+
+        .video-meta {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         #qr-display-area {
-            margin-top: 20px;
+            margin: 2rem 0;
             display: flex;
             justify-content: center;
-            /* Visual border for preview on screen */
-            padding: 10px;
+            align-items: center;
+            min-height: 100px;
+            padding: 1.5rem;
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            border: 2px dashed var(--border-color);
+            transition: all 0.3s ease;
         }
 
-        /* This hides the raw QR code library output because we will 
-           draw a custom one with a border for the download */
+        #qr-display-area.has-qr {
+            background: var(--qr-bg);
+            border: 2px solid var(--border-color);
+        }
+
+        #qr-display-area canvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
         #qr-code-hidden {
             display: none;
         }
 
-        .preview-text {
-            color: #666;
+        .placeholder {
+            text-align: center;
+            color: var(--text-secondary);
             font-size: 0.9rem;
-            margin-bottom: 10px;
-            display: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .placeholder-icon {
+            font-size: 3rem;
+            opacity: 0.3;
         }
 
         #downloadBtn {
-            background-color: #28a745;
-            display: none; /* Hidden until generated */
+            background: linear-gradient(135deg, var(--success-btn) 0%, var(--success-hover) 100%);
+            display: none;
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
         }
         
         #downloadBtn:hover {
-            background-color: #218838;
+            box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+        }
+
+        .info-text {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 1rem;
+            line-height: 1.5;
+        }
+
+        .info-text a {
+            color: var(--input-focus);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .info-text a:hover {
+            text-decoration: underline;
+        }
+
+        /* Mobile Optimization */
+        @media (max-width: 480px) {
+            .container {
+                padding: 1.5rem;
+                border-radius: 16px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .logo {
+                width: 28px;
+                height: 28px;
+                font-size: 1rem;
+            }
+
+            .theme-toggle {
+                width: 42px;
+                height: 42px;
+                font-size: 1.1rem;
+            }
+
+            input {
+                padding: 0.875rem;
+                font-size: 0.9rem;
+            }
+
+            button {
+                padding: 0.875rem 1.5rem;
+                font-size: 0.95rem;
+            }
+
+            #qr-display-area {
+                padding: 1rem;
+            }
+
+            .video-title {
+                font-size: 0.875rem;
+            }
+        }
+
+        /* Landscape mobile optimization */
+        @media (max-width: 768px) and (orientation: landscape) {
+            body {
+                padding: 0.5rem;
+            }
+
+            .container {
+                max-width: 600px;
+                padding: 1.5rem;
+            }
+
+            #qr-display-area {
+                margin: 1rem 0;
+            }
+        }
+
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-container);
+            color: var(--text-primary);
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px var(--shadow);
+            border: 2px solid var(--border-color);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            max-width: 90%;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
         }
     </style>
 </head>
 <body>
-
     <div class="container">
-        <h2>YouTube QR Gen</h2>
-        <input type="text" id="urlInput" placeholder="Paste YouTube Link here..." value="https://youtu.be/oevt-61ee-4?si=TJt_En5x-0T1IIH6">
+        <div class="header">
+            <h1>
+                <div class="logo">▶</div>
+                QR Generator
+            </h1>
+            <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">
+                <span id="theme-icon">🌙</span>
+            </button>
+        </div>
+
+        <div class="input-group">
+            <label class="input-label" for="urlInput">YouTube URL</label>
+            <input type="text" 
+                   id="urlInput" 
+                   placeholder="Paste your YouTube link here..." 
+                   value="https://youtu.be/oevt-61ee-4?si=TJt_En5x-0T1IIH6"
+                   oninput="handleInputChange()">
+            <button class="clear-btn" id="clearBtn" onclick="clearInput()">×</button>
+        </div>
+
+        <div class="video-info" id="videoInfo">
+            <div class="video-title" id="videoTitle"></div>
+            <div class="video-meta">
+                <span id="videoChannel"></span>
+            </div>
+        </div>
         
-        <button onclick="generateQR()">Generate QR Code</button>
+        <button onclick="generateQR()" id="generateBtn">
+            <span id="btnText">🎯 Generate QR Code</span>
+        </button>
 
         <div id="qr-display-area">
+            <div class="placeholder" id="placeholder">
+                <div class="placeholder-icon">📱</div>
+                <div>Your QR code will appear here</div>
             </div>
+        </div>
 
         <div id="qr-code-hidden"></div>
 
-        <button id="downloadBtn" onclick="downloadQR()">Download JPG</button>
+        <button id="downloadBtn" onclick="downloadQR()">
+            💾 Download QR Code
+        </button>
+
+        <div class="info-text">
+            QR codes include video title for easy identification
+        </div>
     </div>
+
+    <div class="toast" id="toast"></div>
 
     <script>
         let generatedFileName = "";
         let finalCanvas = null;
+        let videoTitle = "";
 
-        function generateQR() {
-            const inputUrl = document.getElementById("urlInput").value;
+        // Theme Management
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeIcon(newTheme);
+        }
+
+        function updateThemeIcon(theme) {
+            const icon = document.getElementById('theme-icon');
+            icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+        }
+
+        // Input Management
+        function handleInputChange() {
+            const input = document.getElementById('urlInput');
+            const clearBtn = document.getElementById('clearBtn');
+            clearBtn.style.display = input.value ? 'flex' : 'none';
+        }
+
+        function clearInput() {
+            const input = document.getElementById('urlInput');
+            input.value = '';
+            handleInputChange();
+            input.focus();
+            document.getElementById('videoInfo').classList.remove('show');
+        }
+
+        // Toast Notification
+        function showToast(message, duration = 3000) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, duration);
+        }
+
+        // Extract Video ID from URL
+        function extractVideoId(url) {
+            const patterns = [
+                /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+                /youtube\.com\/shorts\/([^&\n?#]+)/
+            ];
+            
+            for (const pattern of patterns) {
+                const match = url.match(pattern);
+                if (match) return match[1];
+            }
+            return null;
+        }
+
+        // Fetch video metadata using YouTube oEmbed API
+        async function fetchVideoMetadata(url) {
+            try {
+                const videoId = extractVideoId(url);
+                if (!videoId) {
+                    throw new Error("Invalid YouTube URL");
+                }
+
+                // Use YouTube oEmbed API (no API key required)
+                const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`;
+                
+                const response = await fetch(oembedUrl);
+                if (!response.ok) {
+                    throw new Error("Failed to fetch video data");
+                }
+                
+                const data = await response.json();
+                return {
+                    title: data.title || "YouTube Video",
+                    author: data.author_name || "Unknown Channel"
+                };
+            } catch (error) {
+                console.error("Error fetching metadata:", error);
+                return {
+                    title: "YouTube Video",
+                    author: ""
+                };
+            }
+        }
+
+        async function generateQR() {
+            const inputUrl = document.getElementById("urlInput").value.trim();
             const hiddenContainer = document.getElementById("qr-code-hidden");
             const displayArea = document.getElementById("qr-display-area");
             const downloadBtn = document.getElementById("downloadBtn");
+            const generateBtn = document.getElementById("generateBtn");
+            const btnText = document.getElementById("btnText");
+            const videoInfo = document.getElementById('videoInfo');
 
             if (!inputUrl) {
-                alert("Please enter a URL");
+                showToast("⚠️ Please enter a YouTube URL");
                 return;
             }
 
-            // 1. Clear previous QR codes
-            hiddenContainer.innerHTML = "";
-            displayArea.innerHTML = "";
-
-            // 2. Determine Filename (Last part of URL)
-            // Logic: Split by '/' and take the last item
-            try {
-                const parts = inputUrl.split('/');
-                let lastPart = parts[parts.length - 1];
-                
-                // If the URL ends with a slash, we might get an empty string, handle that
-                if (lastPart === "") lastPart = parts[parts.length - 2];
-                
-                generatedFileName = lastPart + ".jpg";
-            } catch (e) {
-                generatedFileName = "qrcode.jpg";
+            // Validate URL
+            if (!inputUrl.includes('youtube.com') && !inputUrl.includes('youtu.be')) {
+                showToast("⚠️ Please enter a valid YouTube URL");
+                return;
             }
 
-            // 3. Generate basic QR Code using library
-            // We generate it hidden first, then manipulate it to add the border
-            new QRCode(hiddenContainer, {
-                text: inputUrl,
-                width: 256,
-                height: 256,
-                correctLevel : QRCode.CorrectLevel.H
-            });
+            // Show loading state
+            generateBtn.disabled = true;
+            btnText.innerHTML = '<span class="loading"></span> Fetching video info...';
 
-            // 4. Wait a moment for the library to render the canvas, then add the border
-            setTimeout(() => {
-                const originalCanvas = hiddenContainer.querySelector("canvas");
-                if (originalCanvas) {
-                    addBorderToCanvas(originalCanvas);
-                    downloadBtn.style.display = "block";
+            // Clear previous QR codes
+            hiddenContainer.innerHTML = "";
+            displayArea.innerHTML = "";
+            displayArea.classList.remove('has-qr');
+            downloadBtn.style.display = "none";
+            videoInfo.classList.remove('show');
+
+            try {
+                // Fetch video metadata
+                const metadata = await fetchVideoMetadata(inputUrl);
+                videoTitle = metadata.title;
+                
+                // Display video info
+                document.getElementById('videoTitle').textContent = metadata.title;
+                document.getElementById('videoChannel').textContent = metadata.author ? `📺 ${metadata.author}` : '';
+                videoInfo.classList.add('show');
+
+                // Update button text
+                btnText.innerHTML = '<span class="loading"></span> Generating QR...';
+
+                // Determine Filename
+                try {
+                    const parts = inputUrl.split('/');
+                    let lastPart = parts[parts.length - 1];
+                    
+                    if (lastPart === "") lastPart = parts[parts.length - 2];
+                    
+                    lastPart = lastPart.split('?')[0];
+                    
+                    // Use sanitized video title for filename if available
+                    const sanitizedTitle = videoTitle
+                        .replace(/[^a-z0-9]/gi, '_')
+                        .substring(0, 50);
+                    generatedFileName = sanitizedTitle ? `${sanitizedTitle}.jpg` : `${lastPart}.jpg`;
+                } catch (e) {
+                    generatedFileName = "youtube-qr.jpg";
                 }
-            }, 100);
+
+                // Generate QR Code
+                setTimeout(() => {
+                    try {
+                        new QRCode(hiddenContainer, {
+                            text: inputUrl,
+                            width: 256,
+                            height: 256,
+                            correctLevel: QRCode.CorrectLevel.H
+                        });
+
+                        // Wait for canvas to render
+                        setTimeout(() => {
+                            const originalCanvas = hiddenContainer.querySelector("canvas");
+                            if (originalCanvas) {
+                                addBorderAndTitleToCanvas(originalCanvas, videoTitle);
+                                displayArea.classList.add('has-qr');
+                                downloadBtn.style.display = "flex";
+                                showToast("✅ QR Code generated successfully!");
+                            } else {
+                                throw new Error("Failed to generate QR code");
+                            }
+                            
+                            // Reset button
+                            generateBtn.disabled = false;
+                            btnText.innerHTML = '🎯 Generate QR Code';
+                        }, 100);
+                    } catch (error) {
+                        throw error;
+                    }
+                }, 300);
+            } catch (error) {
+                showToast("❌ Error generating QR code");
+                generateBtn.disabled = false;
+                btnText.innerHTML = '🎯 Generate QR Code';
+                
+                // Show placeholder again
+                displayArea.innerHTML = '<div class="placeholder"><div class="placeholder-icon">📱</div><div>Your QR code will appear here</div></div>';
+            }
         }
 
-        function addBorderToCanvas(sourceCanvas) {
-            // Configuration for the border
+        function addBorderAndTitleToCanvas(sourceCanvas, title) {
             const borderThickness = 5; 
-            const padding = 20; // White space between QR and Border
+            const padding = 20;
+            const titleHeight = title ? 80 : 0; // Height for title area
+            const titlePadding = 15;
             const size = sourceCanvas.width;
+            const qrAreaHeight = size + (padding * 2) + (borderThickness * 2);
             const totalSize = size + (padding * 2) + (borderThickness * 2);
+            const totalHeight = qrAreaHeight + titleHeight;
 
-            // Create new canvas
             finalCanvas = document.createElement("canvas");
             finalCanvas.width = totalSize;
-            finalCanvas.height = totalSize;
+            finalCanvas.height = totalHeight;
             const ctx = finalCanvas.getContext("2d");
 
-            // 1. Fill background white
+            // Fill background white
             ctx.fillStyle = "#FFFFFF";
-            ctx.fillRect(0, 0, totalSize, totalSize);
+            ctx.fillRect(0, 0, totalSize, totalHeight);
 
-            // 2. Draw Black Border
+            // Draw title if available
+            if (title) {
+                ctx.fillStyle = "#000000";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "top";
+                
+                // Calculate font size based on canvas width
+                const fontSize = Math.max(14, Math.min(18, totalSize / 20));
+                ctx.font = `bold ${fontSize}px Arial, sans-serif`;
+                
+                // Word wrap the title
+                const maxWidth = totalSize - 40;
+                const words = title.split(' ');
+                let line = '';
+                let lineHeight = fontSize * 1.3;
+                let y = titlePadding;
+                
+                for (let i = 0; i < words.length; i++) {
+                    const testLine = line + words[i] + ' ';
+                    const metrics = ctx.measureText(testLine);
+                    
+                    if (metrics.width > maxWidth && i > 0) {
+                        ctx.fillText(line, totalSize / 2, y);
+                        line = words[i] + ' ';
+                        y += lineHeight;
+                        
+                        // Limit to 3 lines
+                        if (y > titleHeight - lineHeight) {
+                            line = line.substring(0, line.length - 4) + '...';
+                            break;
+                        }
+                    } else {
+                        line = testLine;
+                    }
+                }
+                ctx.fillText(line, totalSize / 2, y);
+            }
+
+            // Draw Black Border around QR area
             ctx.strokeStyle = "#000000";
             ctx.lineWidth = borderThickness;
-            ctx.strokeRect(borderThickness/2, borderThickness/2, totalSize - borderThickness, totalSize - borderThickness);
+            const qrTop = titleHeight;
+            ctx.strokeRect(
+                borderThickness/2, 
+                qrTop + borderThickness/2, 
+                totalSize - borderThickness, 
+                qrAreaHeight - borderThickness
+            );
 
-            // 3. Draw the QR code in the center
+            // Draw QR code
             const offset = padding + borderThickness;
-            ctx.drawImage(sourceCanvas, offset, offset);
+            ctx.drawImage(sourceCanvas, offset, qrTop + offset);
 
-            // Show it on screen
+            // Display on screen
             const displayArea = document.getElementById("qr-display-area");
-            finalCanvas.style.maxWidth = "100%"; // Make it responsive
+            finalCanvas.style.maxWidth = "100%";
             finalCanvas.style.height = "auto";
             displayArea.appendChild(finalCanvas);
         }
 
         function downloadQR() {
-            if (!finalCanvas) return;
+            if (!finalCanvas) {
+                showToast("❌ No QR code to download");
+                return;
+            }
 
-            // Convert canvas to JPG
-            const imageParams = finalCanvas.toDataURL("image/jpeg", 1.0);
-
-            // Create invisible download link
-            const link = document.createElement('a');
-            link.download = generatedFileName;
-            link.href = imageParams;
-            
-            // Trigger download
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+            try {
+                const imageParams = finalCanvas.toDataURL("image/jpeg", 1.0);
+                const link = document.createElement('a');
+                link.download = generatedFileName;
+                link.href = imageParams;
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                showToast("📥 QR Code downloaded successfully!");
+            } catch (error) {
+                showToast("❌ Error downloading QR code");
+            }
         }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && document.getElementById('urlInput') === document.activeElement) {
+                generateQR();
+            }
+        });
+
+        // Initialize
+        initTheme();
+        handleInputChange();
     </script>
 </body>
 </html>
